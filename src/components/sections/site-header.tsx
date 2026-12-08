@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { labMetadata } from '@/data/realmData'
+import { logo } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 const navItems = labMetadata.navigation.main
@@ -33,7 +34,15 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <a href="#top" className="flex items-baseline gap-2 text-hero-foreground">
+        <a href="#top" className="flex items-center gap-3 text-hero-foreground">
+          <img
+            src={logo.mark}
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            className="size-10 shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-hero-line"
+          />
           <span className="font-serif text-2xl font-medium tracking-tight">{labMetadata.acronym}</span>
           <span className="hidden text-xs uppercase tracking-[0.2em] text-hero-muted sm:inline">
             {labMetadata.institution}
