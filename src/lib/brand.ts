@@ -15,6 +15,6 @@ const LOGOS = {
 } satisfies Record<string, LogoEntry>
 
 /** Switch the site's logo here ('logo1' | 'logo2'). */
-export const ACTIVE_LOGO: keyof typeof LOGOS = 'logo1'
+export const ACTIVE_LOGO: keyof typeof LOGOS = 'logo2'
 
 export const logo: LogoEntry = LOGOS[ACTIVE_LOGO]
