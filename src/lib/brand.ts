@@ -1,22 +1,20 @@
+import type { ComponentType } from 'react'
+import { Logo1Mark, Logo2Mark } from '@/components/brand/logo-marks'
 import { assetUrl } from '@/lib/realm'
 
-/**
- * Lab logos in public/images/logos/.
- * - `full`: the complete lockup (symbol + wordmark), as supplied.
- * - `mark`: the same file cropped to the symbol only, for small placements like the header.
- */
+type LogoEntry = {
+  /** Complete lockup (symbol + wordmark) as supplied, in public/images/logos/. */
+  full: string
+  /** Inline, animated symbol fitted to its own outline (no background, no wordmark). */
+  Mark: ComponentType<{ className?: string; title?: string }>
+}
+
 const LOGOS = {
-  logo1: {
-    full: assetUrl('images/logos/logo1.svg'),
-    mark: assetUrl('images/logos/logo1-mark.svg'),
-  },
-  logo2: {
-    full: assetUrl('images/logos/logo2.svg'),
-    mark: assetUrl('images/logos/logo2-mark.svg'),
-  },
-} as const
+  logo1: { full: assetUrl('images/logos/logo1.svg'), Mark: Logo1Mark },
+  logo2: { full: assetUrl('images/logos/logo2.svg'), Mark: Logo2Mark },
+} satisfies Record<string, LogoEntry>
 
 /** Switch the site's logo here ('logo1' | 'logo2'). */
 export const ACTIVE_LOGO: keyof typeof LOGOS = 'logo1'
 
-export const logo = LOGOS[ACTIVE_LOGO]
+export const logo: LogoEntry = LOGOS[ACTIVE_LOGO]
