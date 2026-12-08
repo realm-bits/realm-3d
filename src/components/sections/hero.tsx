@@ -5,10 +5,10 @@ import { assetUrl, principalInvestigator } from '@/lib/realm'
 import { cn } from '@/lib/utils'
 
 /**
- * Landing-page background photo. Drop a high-resolution image (≈2400px wide, JPEG/WebP)
- * at public/images/bits-pilani-clock-tower.jpg — no code change needed.
+ * Landing-page background photo. Drop a high-resolution image (≈2000px+ wide, WebP or JPEG)
+ * at public/images/bits-pilani-clock-tower.webp — no code change needed.
  */
-const HERO_BACKGROUND = assetUrl('images/bits-pilani-clock-tower.jpg')
+const HERO_BACKGROUND = assetUrl('images/bits-pilani-clock-tower.webp')
 
 const [acronymLead, ...nameRest] = labMetadata.name
   .replace(/^.*\((.*)\)$/, '$1')
