@@ -117,7 +117,7 @@ media links to replace or hotlink.
 11. **Footer, meta and QA.** `theme-color`, Open Graph image, and checks at 375, 768 and
     1440px with reduced motion and no WebGL. Bundle check, then push.
 
-## Open decisions (need a yes or no before building)
+## Decisions (defaults accepted on 2026-12-09, all six built as described)
 
 1. **Whole site dark?** CONTOUR is dark top to bottom. The plan drops REALM's light content
    sections in this sandbox.

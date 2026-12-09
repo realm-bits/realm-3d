@@ -213,8 +213,8 @@ export const labMetadata: LabMetadata = {
   navigation: {
     main: [
       { label: 'Research', href: '#research' },
-      { label: 'Projects', href: '#projects' },
       { label: 'Publications', href: '#publications' },
+      { label: 'Projects', href: '#projects' },
       { label: 'People', href: '#people' },
       { label: 'News', href: '#news' },
     ],

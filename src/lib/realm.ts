@@ -96,3 +96,9 @@ export const PILLAR_ORDER: readonly ResearchPillarTag[] = [
   'MLOps & Scalable Systems',
   'Multimodal Learning',
 ]
+
+export type PillarSet = ReadonlySet<ResearchPillarTag>
+export const ALL_PILLARS: PillarSet = new Set(PILLAR_ORDER)
+
+/** Campus reference point shown in the terrain HUD (BITS Pilani, Pilani campus). */
+export const CAMPUS_COORDS = { lat: '28.3639° N', lon: '75.5870° E' } as const

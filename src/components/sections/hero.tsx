@@ -1,97 +1,127 @@
 import { ArrowRight } from 'lucide-react'
-import { buttonVariants } from '@/components/ui/button'
+import { pillChip, pillOutline, pillPrimary } from '@/components/ui/section-heading'
 import { labMetadata, publications, researchPillars } from '@/data/realmData'
-import { assetUrl, principalInvestigator } from '@/lib/realm'
-import { cn } from '@/lib/utils'
+import { CAMPUS_COORDS, assetUrl, principalInvestigator } from '@/lib/realm'
+import { reveal } from '@/lib/use-reveal'
 
-/**
- * Landing-page background photo. Drop a high-resolution image (≈2000px+ wide, WebP or JPEG)
- * at public/images/bits-pilani-clock-tower.webp — no code change needed.
- */
-const HERO_BACKGROUND = assetUrl('images/bits-pilani-clock-tower.webp')
+/** Shown only when WebGL is unavailable (html[data-terrain="off"]). */
+const HERO_FALLBACK = assetUrl('images/bits-pilani-clock-tower.webp')
 
 const [acronymLead, ...nameRest] = labMetadata.name
   .replace(/^.*\((.*)\)$/, '$1')
   .split(' and ')
 
+const publicationLabel = principalInvestigator?.metrics?.totalPublicationsLabel ?? `${publications.length} papers`
+
 const stats = [
-  {
-    label: 'Research pillars',
-    value: `${researchPillars.length} tracks`,
-  },
-  {
-    label: 'Publication record',
-    value: principalInvestigator?.metrics?.totalPublicationsLabel ?? `${publications.length} papers`,
-  },
-  {
-    label: 'Based in',
-    value: labMetadata.location.replace(/, India$/, ''),
-  },
+  { label: 'Research pillars', value: `${researchPillars.length} tracks` },
+  { label: 'Publication record', value: publicationLabel },
+  { label: 'Based in', value: labMetadata.location.replace(/, India$/, '') },
 ]
+
+/** Decorative terrain readout; the engine fills the data-hud cells as the pointer moves. */
+function TerrainHud() {
+  const rows: Array<[string, string, string | null]> = [
+    ['LAT', CAMPUS_COORDS.lat, null],
+    ['LON', CAMPUS_COORDS.lon, null],
+    ['X', '0.00', 'x'],
+    ['Y', '0.00', 'y'],
+    ['H', '0.00', 'h'],
+    ['VIEW', 'PLAN', 'view'],
+  ]
+  return (
+    <dl
+      aria-hidden="true"
+      className="terrain-only absolute top-28 right-6 hidden grid-cols-[3rem_auto] gap-x-3 gap-y-0.5 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-muted-foreground lg:grid"
+    >
+      {rows.map(([k, v, key]) => (
+        <div key={k} className="contents">
+          <dt>{k}</dt>
+          <dd className="text-foreground/85 tabular-nums" data-hud={key ?? undefined}>
+            {v}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 export function Hero() {
   return (
-    <section id="top" className="relative isolate overflow-hidden bg-hero text-hero-foreground">
-      {/* Campus watermark: photo → dark tint → grid. If the image file is missing,
-          the solid hero colour shows through and nothing else changes. */}
+    <section id="top" className="relative isolate flex min-h-dvh flex-col overflow-hidden text-foreground">
+      {/* No-WebGL fallback: the campus photo under a navy tint (the previous hero). */}
+      <div aria-hidden="true" className="terrain-fallback pointer-events-none absolute inset-0 -z-10">
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat grayscale-[35%]"
+          style={{ backgroundImage: `url("${HERO_FALLBACK}")` }}
+        />
+        <div className="absolute inset-0 bg-[rgba(15,23,42,0.8)]" />
+        <div className="hero-grid absolute inset-0" />
+      </div>
+      {/* Legibility scrim over the terrain, strongest behind the headline. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center bg-no-repeat grayscale-[35%]"
-        style={{ backgroundImage: `url("${HERO_BACKGROUND}")` }}
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_0%,color-mix(in_oklab,var(--background)_45%,transparent)_35%,color-mix(in_oklab,var(--background)_45%,transparent)_85%,transparent_100%)] md:bg-[radial-gradient(ellipse_75%_65%_at_22%_58%,color-mix(in_oklab,var(--background)_78%,transparent)_20%,transparent_78%)]"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[rgba(15,23,42,0.8)]" />
-      <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />
 
-      <div className="relative mx-auto flex max-w-6xl flex-col gap-10 px-6 pb-24 pt-20 md:pb-32 md:pt-28">
-        <div className="flex animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both">
-          <span className="inline-flex flex-wrap items-center gap-3 rounded-full border border-hero-line bg-hero-foreground/5 py-1.5 pl-1.5 pr-4 text-xs font-medium uppercase tracking-[0.16em] text-hero-muted">
-            <span className="rounded-full bg-accent px-2 py-0.5 text-[0.7rem] font-semibold tracking-[0.12em] text-accent-foreground">
-              {labMetadata.institution}
+      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col">
+        <TerrainHud />
+
+        <div className="flex flex-1 flex-col justify-center gap-8 px-6 pt-36 pb-16 md:pt-40">
+          <div className="flex" {...reveal()}>
+            <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[0.68rem] uppercase tracking-[0.16em] text-foreground/90">
+              <span className="text-accent" aria-hidden="true">
+                ✳
+              </span>
+              {publicationLabel} · {researchPillars.length} research pillars
             </span>
-            <span className="hidden sm:inline">{labMetadata.department}</span>
-            <span className="sm:hidden">Dept. of CSIS</span>
+          </div>
+
+          <h1
+            className="max-w-4xl text-5xl font-medium leading-[0.98] tracking-[-0.045em] text-balance sm:text-6xl md:text-7xl lg:text-8xl"
+            {...reveal(1)}
+          >
+            {acronymLead}{' '}
+            <em className="font-serif font-normal italic tracking-[-0.01em] text-accent">&amp;</em>{' '}
+            {nameRest.join(' and ')}
+          </h1>
+
+          <p className="max-w-xl text-lg leading-relaxed text-foreground/80 text-pretty" {...reveal(2)}>
+            {labMetadata.tagline} We study how machines reason, ground what they know, and scale
+            reliably — across language, vision, and production ML systems.
+          </p>
+
+          <div className="flex flex-col gap-3 sm:flex-row" {...reveal(3)}>
+            <a href="#publications" className={pillPrimary}>
+              Explore publications
+              <span className={pillChip}>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </span>
+            </a>
+            <a href="#research" className={pillOutline}>
+              Research pillars
+            </a>
+          </div>
+
+          <dl className="mt-4 grid max-w-3xl grid-cols-1 gap-5 border-t border-border pt-6 sm:grid-cols-3" {...reveal(4)}>
+            {stats.map((s) => (
+              <div key={s.label} className="flex flex-col gap-1">
+                <dt className="font-mono text-[0.68rem] uppercase tracking-[0.16em] text-muted-foreground">{s.label}</dt>
+                <dd className="text-xl tracking-tight">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 px-6 pb-6 font-mono text-[0.65rem] uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="flex items-center gap-3">
+            <span className="h-px w-10 bg-muted-foreground/60" aria-hidden="true" />
+            Scroll to explore the field
+          </span>
+          <span className="hidden text-right sm:inline">
+            {labMetadata.institution} · Dept. of CSIS
           </span>
         </div>
-
-        <h1 className="max-w-4xl animate-in fade-in slide-in-from-bottom-3 font-serif text-5xl font-light leading-[1.02] tracking-tight text-balance delay-150 duration-700 fill-mode-both sm:text-6xl md:text-7xl lg:text-8xl">
-          {acronymLead} <span className="italic text-accent">&amp;</span> {nameRest.join(' and ')}
-        </h1>
-
-        <p className="max-w-2xl animate-in fade-in slide-in-from-bottom-3 text-lg leading-relaxed text-hero-muted text-pretty delay-300 duration-700 fill-mode-both">
-          {labMetadata.tagline} We study how machines reason, ground what they know, and scale
-          reliably — across language, vision, and production ML systems.
-        </p>
-
-        <div className="flex animate-in flex-col gap-3 fade-in slide-in-from-bottom-3 delay-500 duration-700 fill-mode-both sm:flex-row">
-          <a
-            href="#publications"
-            className={cn(
-              buttonVariants({ size: 'lg' }),
-              'h-11 bg-accent px-5 text-sm font-semibold text-accent-foreground hover:bg-accent/90',
-            )}
-          >
-            Explore Publications
-            <ArrowRight data-icon="inline-end" aria-hidden="true" />
-          </a>
-          <a
-            href="#research"
-            className={cn(
-              buttonVariants({ variant: 'outline', size: 'lg' }),
-              'h-11 border-hero-line bg-transparent px-5 text-sm text-hero-foreground hover:bg-hero-foreground/5 hover:text-hero-foreground',
-            )}
-          >
-            Research Pillars
-          </a>
-        </div>
-
-        <dl className="mt-8 grid animate-in grid-cols-1 gap-6 border-t border-hero-line pt-8 fade-in delay-700 duration-700 fill-mode-both sm:grid-cols-3">
-          {stats.map((s) => (
-            <div key={s.label} className="flex flex-col gap-1">
-              <dt className="text-xs uppercase tracking-[0.16em] text-hero-muted">{s.label}</dt>
-              <dd className="font-serif text-xl">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   )
