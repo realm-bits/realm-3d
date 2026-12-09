@@ -125,7 +125,7 @@ const terrainVertex = /* glsl */ `
     float dist = -mv.z;
     float edge = 1.0 - smoothstep(0.8, 1.0, max(abs(p.x) / uExtent.x, abs(p.z) / uExtent.y));
     float fog = 1.0 - smoothstep(uFade.x, uFade.y, dist);
-    float twinkle = 0.9 + 0.1 * sin(uTime * 1.3 + aRand * 6.2831);
+    float twinkle = 0.9 + 0.1 * sin(uTime * 0.45 + aRand * 6.2831);
     vAlpha = edge * fog * twinkle;
 
     gl_PointSize = clamp(uSize * uDpr * (22.0 / dist) * (1.0 + vIso * 0.7), 1.0, 5.0 * uDpr);
@@ -203,7 +203,7 @@ const pinFragment = /* glsl */ `
     vec3 col = uFg;
 
     if (vActive > 0.5) {
-      float t = fract(uTime * 0.55) * uMotion;
+      float t = fract(uTime * 0.3) * uMotion;
       float pulse = band(px, 9.0 + 24.0 * t, 1.6) * (1.0 - t) * uMotion;
       float halo = (1.0 - smoothstep(0.0, 14.0, px)) * 0.35;
       a = max(max(core, band(px, 12.0, 1.4)), max(pulse, halo));
@@ -538,7 +538,7 @@ export function createTerrainEngine(
     const goal = viewAt(window.scrollY)
     // During the fly-over the camera homes in on the active paper's pin.
     if (activeIndex >= 0 && goal.fly > 0) {
-      const w = goal.fly * 0.8
+      const w = goal.fly * 0.6
       goal.tx += (pinPos[activeIndex * 3] - goal.tx) * w
       goal.tz += (pinPos[activeIndex * 3 + 2] - goal.tz) * w
     }
@@ -546,12 +546,12 @@ export function createTerrainEngine(
       // A still camera: no scroll-scrubbed moves, only the layer/pin states follow the page.
       Object.assign(goal, { phi: OBLIQUE_B.phi, r: OBLIQUE_B.r, theta: OBLIQUE_B.theta, tx: OBLIQUE_B.tx, tz: OBLIQUE_B.tz })
     } else if (finePointer && hasPointer) {
-      goal.theta += pointer.x * 0.06
-      goal.phi = Math.min(1.5, goal.phi - pointer.y * 0.03)
+      goal.theta += pointer.x * 0.03
+      goal.phi = Math.min(1.5, goal.phi - pointer.y * 0.015)
     }
-    const k = reduced ? 1 : 1 - Math.exp(-dt * 3.5)
+    const k = reduced ? 1 : 1 - Math.exp(-dt * 1.4)
     current = mix(current, goal, k)
-    const kl = reduced ? 1 : 1 - Math.exp(-dt * 6)
+    const kl = reduced ? 1 : 1 - Math.exp(-dt * 3)
     layers.lerp(layerTarget, kl)
 
     const r = current.r * rScale
