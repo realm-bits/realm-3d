@@ -72,7 +72,7 @@
   --background: oklch(0.2 0.035 258);
   --foreground: oklch(0.97 0.005 250);
   /* Translucent so the terrain reads through; .glass adds blur where it is worth it. */
-  --card: oklch(0.235 0.035 258 / 72%);
+  --card: oklch(0.235 0.035 258);
   --card-foreground: oklch(0.97 0.005 250);
   --popover: oklch(0.235 0.035 258);
   --popover-foreground: oklch(0.97 0.005 250);
@@ -82,17 +82,17 @@
   --secondary: oklch(0.97 0.005 250 / 7%);
   --secondary-foreground: oklch(0.97 0.005 250);
   --muted: oklch(0.97 0.005 250 / 7%);
-  /* Logo slate #9AA8B8, nudged lighter for 4.5:1 on the translucent cards. */
-  --muted-foreground: oklch(0.76 0.028 250);
-  /* Brass accent, drawn from institutional seals. */
-  --accent: oklch(0.8 0.11 82);
+  /* Logo slate, lightened for comfortable reading on navy. */
+  --muted-foreground: oklch(0.82 0.022 250);
+  /* Orange from the REALM logo. */
+  --accent: oklch(0.74 0.15 58);
   --accent-foreground: oklch(0.2 0.035 258);
   /* Logo cyan, for contour lines and data highlights only. */
   --signal: #00c4f0;
   --destructive: oklch(0.72 0.16 27);
   --border: oklch(0.97 0.005 250 / 12%);
   --input: oklch(0.97 0.005 250 / 18%);
-  --ring: oklch(0.8 0.11 82);
+  --ring: oklch(0.74 0.15 58);
   --radius: 0.75rem;
 }
 
@@ -110,7 +110,7 @@
     scroll-margin-top: 5.5rem;
   }
   ::selection {
-    background: oklch(0.8 0.11 82 / 35%);
+    background: oklch(0.74 0.15 58 / 35%);
   }
 }
 
@@ -138,7 +138,7 @@
 @layer components {
   /* Frosted panel over the terrain. Blur is dropped on small screens to save GPU time. */
   .glass {
-    background: color-mix(in oklab, var(--background) 62%, transparent);
+    background: color-mix(in oklab, var(--background) 88%, transparent);
     border: 1px solid var(--border);
     -webkit-backdrop-filter: blur(12px) saturate(120%);
     backdrop-filter: blur(12px) saturate(120%);

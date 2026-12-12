@@ -1,19 +1,23 @@
 import { useSyncExternalStore } from 'react'
+import type { Page } from '@/lib/router'
 
 /**
- * Tiny shared store between the React sections and the WebGL terrain, so the lazily
+ * Tiny shared store between the React pages and the WebGL terrain, so the lazily
  * loaded engine never needs props threaded through the tree.
- *  - layers: which research pillars are switched on (PILLAR_ORDER order)
+ *  - page: the current page, which sets the camera view behind its header
+ *  - layers: which research areas are highlighted (PILLAR_ORDER order)
  *  - visiblePubIds: papers that pass the current publication filters
- *  - activePubId: the paper whose pin pulses and gets the callout
+ *  - activePubId: the paper whose pin pulses (publications page only)
  */
 export type TerrainState = {
+  readonly page: Page
   readonly layers: readonly boolean[]
   readonly visiblePubIds: ReadonlySet<string> | null
   readonly activePubId: string | null
 }
 
 let state: TerrainState = {
+  page: 'home',
   layers: [true, true, true, true],
   visiblePubIds: null,
   activePubId: null,

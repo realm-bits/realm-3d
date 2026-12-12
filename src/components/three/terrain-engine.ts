@@ -5,10 +5,9 @@
  *  - Contour lines are drawn in the shader: points that sit close to a multiple of the
  *    contour interval brighten to cyan and grow a little, so the lines emerge from dots.
  *  - Each point carries soft weights for the four pillar regions; switching a pillar off
- *    dims its region (uLayers), switching it on warms it toward brass.
- *  - Every paper is a pin inside its pillar's region. The active one pulses and the
- *    HTML callout (#terrain-callout) is projected onto it every frame.
- *  - One rAF loop; camera keyframes are tied to section positions and scrub both ways.
+ *    dims its region (uLayers), switching it on warms it toward the accent.
+ *  - Every paper is a pin inside its pillar's region; the active one pulses (publications page).
+ *  - One rAF loop; each page has its own camera, eased by scroll and by page changes.
  *
  * Loaded lazily (dynamic import) so three.js stays out of the main bundle.
  */
@@ -30,6 +29,7 @@ import {
   Vector4,
   WebGLRenderer,
 } from 'three'
+import type { Page } from '@/lib/router'
 import { publications } from '@/data/realmData'
 import { PILLAR_ORDER } from '@/lib/realm'
 import { terrainStore } from '@/lib/terrain-store'
@@ -236,8 +236,22 @@ const OBLIQUE_A: View = { phi: 0.66, r: 20, theta: 0.32, tx: 0, tz: 0.5, focus: 
 const OBLIQUE_B: View = { phi: 0.56, r: 18.5, theta: -0.18, tx: 0.5, tz: 0, focus: 1, dim: 1, pins: 0.6, fly: 0 }
 const FLY_A: View = { phi: 0.34, r: 11, theta: -0.55, tx: -7.5, tz: -2.5, focus: 1, dim: 1, pins: 1, fly: 1 }
 const FLY_B: View = { phi: 0.36, r: 11, theta: 0.5, tx: 7.5, tz: 3, focus: 1, dim: 0.9, pins: 1, fly: 1 }
-const WIDE: View = { phi: 1.0, r: 25, theta: 0.25, tx: 0, tz: 0, focus: 0.35, dim: 0.6, pins: 0.25, fly: 0 }
-const END: View = { phi: 1.3, r: 27, theta: 0.7, tx: 0, tz: 0, focus: 0.2, dim: 0.5, pins: 0, fly: 0 }
+const WIDE: View = { phi: 1.0, r: 25, theta: 0.25, tx: 0, tz: 0, focus: 0.35, dim: 0.6, pins: 0, fly: 0 }
+const SIDE: View = { phi: 0.82, r: 21, theta: 0.55, tx: 2, tz: 1, focus: 0.4, dim: 0.85, pins: 0, fly: 0 }
+
+/**
+ * Each page gets its own camera: the first view while its header is on screen, easing to
+ * the second as the page scrolls. Page changes glide from one view to the next.
+ */
+const PAGE_VIEWS: Record<Page, [View, View]> = {
+  home: [PLAN, WIDE],
+  research: [{ ...OBLIQUE_A, pins: 0 }, { ...OBLIQUE_B, pins: 0 }],
+  publications: [FLY_A, FLY_B],
+  projects: [SIDE, { ...SIDE, theta: 0.8, dim: 0.6 }],
+  people: [{ ...SIDE, theta: -0.55, tx: -2 }, { ...SIDE, theta: -0.8, tx: -2, dim: 0.6 }],
+  news: [{ ...SIDE, theta: 1.15, tz: -1 }, { ...SIDE, theta: 1.35, tz: -1, dim: 0.6 }],
+  join: [{ ...SIDE, theta: -1.1, tx: -3, tz: -1 }, { ...SIDE, theta: -1.3, tx: -3, tz: -1, dim: 0.6 }],
+}
 
 const KEYS = Object.keys(PLAN) as (keyof View)[]
 
@@ -390,6 +404,10 @@ export function createTerrainEngine(
   let activeIndex = -1
   const syncStore = () => {
     const s = terrainStore.get()
+    if (s.page !== page) {
+      page = s.page
+      measure()
+    }
     layerTarget.set(...(s.layers.map((on) => (on ? 1 : 0)) as [number, number, number, number]))
     activeIndex = s.activePubId ? pinIds.indexOf(s.activePubId) : -1
     pinIds.forEach((id, k) => {
@@ -402,28 +420,16 @@ export function createTerrainEngine(
   }
   const unsubscribe = terrainStore.subscribe(syncStore)
 
-  // --- Scroll keyframes ---------------------------------------------------------------
+  // --- Scroll keyframes (per page) ----------------------------------------------------
   let keys: Array<[number, View]> = [[0, PLAN]]
+  let page: Page = terrainStore.get().page
   const measure = () => {
     const vh = window.innerHeight
-    const docEnd = Math.max(document.documentElement.scrollHeight - vh, 1)
-    const top = (el: Element) => el.getBoundingClientRect().top + window.scrollY
-    const research = document.getElementById('research')
-    const pubs = document.getElementById('publications')
-    const projects = document.getElementById('projects')
-    const raw: Array<[number, View]> = [[0, PLAN]]
-    if (research) {
-      raw.push([top(research) - vh * 0.45, OBLIQUE_A])
-      raw.push([top(research) + research.offsetHeight - vh, OBLIQUE_B])
-    }
-    if (pubs) {
-      raw.push([top(pubs) - vh * 0.15, FLY_A])
-      raw.push([top(pubs) + pubs.offsetHeight - vh, FLY_B])
-    }
-    if (projects) raw.push([top(projects) - vh * 0.2, WIDE])
-    raw.push([docEnd, END])
-    for (let k = 1; k < raw.length; k++) raw[k][0] = Math.max(raw[k][0], raw[k - 1][0] + 1)
-    keys = raw
+    const [a, b] = PAGE_VIEWS[page] ?? PAGE_VIEWS.home
+    keys = [
+      [0, a],
+      [vh * 0.9, b],
+    ]
     dirty = true
   }
   const viewAt = (y: number): View => {
@@ -472,7 +478,6 @@ export function createTerrainEngine(
   const raycaster = new Raycaster()
   const ground = new Plane(new Vector3(0, 1, 0), 0)
   const hit = new Vector3()
-  const projected = new Vector3()
   let hudTimer = 0
   const updateHud = (view: View) => {
     const cells = document.querySelectorAll<HTMLElement>('[data-hud]')
@@ -494,25 +499,6 @@ export function createTerrainEngine(
         key === 'x' ? x.toFixed(2) : key === 'y' ? (-z).toFixed(2) : key === 'h' ? h.toFixed(2) : key === 'view' ? label : null
       if (text !== null && el.textContent !== text) el.textContent = text
     })
-  }
-
-  const updateCallout = (view: View) => {
-    const el = document.getElementById('terrain-callout')
-    if (!el) return
-    const visible = activeIndex >= 0 && pinState[activeIndex] > 0.5 && view.pins > 0.7
-    if (visible) {
-      projected
-        .set(pinPos[activeIndex * 3], pinPos[activeIndex * 3 + 1] * pinMat.uniforms.uReveal.value, pinPos[activeIndex * 3 + 2])
-        .project(camera)
-    }
-    // Keep room on the right for the label, and stay clear of the floating header.
-    const onScreen = visible && projected.z < 1 && projected.x > -0.95 && projected.x < 0.45 && projected.y > -0.85 && projected.y < 0.7
-    if (onScreen) {
-      const sx = ((projected.x + 1) / 2) * canvas.clientWidth
-      const sy = ((1 - projected.y) / 2) * canvas.clientHeight
-      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`
-    }
-    el.style.opacity = onScreen ? String(Math.min(1, (view.pins - 0.7) / 0.3)) : '0'
   }
 
   // --- Loop ---------------------------------------------------------------------------
@@ -561,8 +547,8 @@ export function createTerrainEngine(
       current.tz + r * Math.cos(current.phi) * Math.cos(current.theta),
     )
     camera.lookAt(current.tx, 0, current.tz)
-    // Lift the focus point into the upper part of the screen while flying, so the pin and its
-    // callout sit above the section heading instead of behind it.
+    // Lift the focus point into the upper part of the screen while flying, so the active pin
+    // sits above the page heading instead of behind it.
     const vw = canvas.clientWidth || window.innerWidth
     const vh = canvas.clientHeight || window.innerHeight
     camera.setViewOffset(vw, vh, 0, vh * 0.1 * current.fly, vw, vh)
@@ -586,7 +572,6 @@ export function createTerrainEngine(
       hudTimer = 0
       updateHud(current)
     }
-    updateCallout(current)
 
     renderer.render(scene, camera)
     if (!readyMarked) {
